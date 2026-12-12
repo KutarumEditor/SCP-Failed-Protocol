@@ -30,67 +30,134 @@ local surface_DrawRect = surface.DrawRect
 local hook_Run = hook.Run
 local hook_Add = hook.Add
 
-OUTLINE_MODE_BOTH		= 0		-- Render always
-OUTLINE_MODE_NOTVISIBLE	= 1
-OUTLINE_MODE_VISIBLE	= 2
+local CurTime = CurTime
+local IsValid = IsValid
+local istable = istable
 
-OUTLINE_RENDERTYPE_BEFORE_VM	= 0		-- Render before drawing the view model
-OUTLINE_RENDERTYPE_BEFORE_EF	= 1		-- Render before drawing all effects (after drawing the viewmodel)
-OUTLINE_RENDERTYPE_AFTER_EF		= 2		-- Render after drawing all effects
+OUTLINE_MODE_BOTH = 0
+OUTLINE_MODE_NOTVISIBLE = 1
+OUTLINE_MODE_VISIBLE = 2
+
+OUTLINE_RENDERTYPE_BEFORE_VM = 0
+OUTLINE_RENDERTYPE_BEFORE_EF = 1
+OUTLINE_RENDERTYPE_AFTER_EF = 2
 
 module( "outline", package.seeall )
 
-local List					= {}
-local RenderEnt				= NULL
-local RenderType			= OUTLINE_RENDERTYPE_AFTER_EF
-local OutlineThickness		= 1
+local List = {}
+local RenderEnt = NULL
+local RenderType = OUTLINE_RENDERTYPE_AFTER_EF
+local OutlineThickness = 1
 
-local StoreTexture			= render_GetScreenEffectTexture( 0 )
-local DrawTexture			= render_GetScreenEffectTexture( 1 )
+local StoreTexture = render_GetScreenEffectTexture( 0 )
+local DrawTexture = render_GetScreenEffectTexture( 1 )
 
-local OutlineMatSettings	= {
-	[ "$basetexture" ]	= DrawTexture:GetName(),
-	[ "$ignorez" ]		= 1,
-	[ "$alphatest" ]	= 1
+local OutlineMatSettings = {
+	[ "$basetexture" ] = DrawTexture:GetName(),
+	[ "$ignorez" ] = 1,
+	[ "$alphatest" ] = 1
 }
 
-local CopyMat				= Material( "pp/copy" )
-local OutlineMat			= CreateMaterial( "outline", "UnlitGeneric", OutlineMatSettings )
+local CopyMat = Material( "pp/copy" )
+local OutlineMat = CreateMaterial( "outline", "UnlitGeneric", OutlineMatSettings )
 
-local ENTS, COLOR, MODE		= 1, 2, 3
+local ENTS, COLOR, MODE = 1, 2, 3
+local BONEMERGE_CACHE_TTL = 0.35
 
 local modeExcTbl = {
 	[OUTLINE_MODE_BOTH] = true,
 	[OUTLINE_MODE_NOTVISIBLE] = true,
 	[OUTLINE_MODE_VISIBLE] = true
 }
-function Add( ents, color, mode )
-	if ( #List >= 255 ) then return end				--Maximum 255 reference values
-	if ( !istable( ents ) ) then ents = { ents } end	--Support for passing Entity as first argument
-	if ( ents[ 1 ] == nil ) then return end				--Do not pass empty tables
-	
-	if modeExcTbl[mode] == nil then
-		mode = OUTLINE_MODE_BOTH
+
+local function GetCachedBonemerges( ply )
+	local now = CurTime()
+	local cache = ply._outlineBonemergeCache
+
+	if cache and cache.nextUpdate > now then
+		local list = cache.list
+		local valid = {}
+		local vCount = 0
+
+		for i = 1, #list do
+			local bm = list[i]
+			if IsValid( bm ) then
+				vCount = vCount + 1
+				valid[vCount] = bm
+			end
+		end
+
+		if vCount == #list then
+			return list
+		end
+
+		cache.list = valid
+		return valid
 	end
-	
-	local numEnts = #ents
-	for i = 1, numEnts do
-		local ent = ents[i]
-		if ent:IsPlayer() then
-			local bonemerge = ent:LookupBonemerges()
-			for obj = 1, #bonemerge do
-				ents[#ents + 1] = bonemerge[obj]
+
+	local raw = ply:LookupBonemerges()
+	local valid = {}
+	local vCount = 0
+
+	if istable( raw ) then
+		for i = 1, #raw do
+			local bm = raw[i]
+			if IsValid( bm ) then
+				vCount = vCount + 1
+				valid[vCount] = bm
 			end
 		end
 	end
 
-	local data = {
-		[ ENTS ] = ents,
+	ply._outlineBonemergeCache = {
+		list = valid,
+		nextUpdate = now + BONEMERGE_CACHE_TTL
+	}
+
+	return valid
+end
+
+function Add( ents, color, mode )
+	local listCount = #List
+	if listCount >= 255 then return end
+
+	if not istable( ents ) then
+		ents = { ents }
+	end
+
+	local inputCount = #ents
+	if inputCount == 0 then return end
+
+	if modeExcTbl[mode] == nil then
+		mode = OUTLINE_MODE_BOTH
+	end
+
+	local resolved = {}
+	local rCount = 0
+
+	for i = 1, inputCount do
+		local ent = ents[i]
+		if IsValid( ent ) then
+			rCount = rCount + 1
+			resolved[rCount] = ent
+
+			if ent:IsPlayer() then
+				local bonemerge = GetCachedBonemerges( ent )
+				for obj = 1, #bonemerge do
+					rCount = rCount + 1
+					resolved[rCount] = bonemerge[obj]
+				end
+			end
+		end
+	end
+
+	if rCount == 0 then return end
+
+	List[listCount + 1] = {
+		[ ENTS ] = resolved,
 		[ COLOR ] = color,
 		[ MODE ] = mode
 	}
-
-	List[#List + 1] = data
 end
 
 function RenderedEntity()
@@ -102,6 +169,7 @@ local rtExcTbl = {
 	[OUTLINE_RENDERTYPE_BEFORE_EF] = true,
 	[OUTLINE_RENDERTYPE_AFTER_EF] = true
 }
+
 function SetRenderType( render_type )
 	if rtExcTbl[render_type] == nil then
 		return
@@ -109,7 +177,7 @@ function SetRenderType( render_type )
 
 	local old_type = RenderType
 	RenderType = render_type
-	
+
 	return old_type
 end
 
@@ -119,8 +187,8 @@ end
 
 function SetDoubleThickness( thickness )
 	local old_thickness = OutlineThickness == 2
-	OutlineThickness = thickness && 2 || 1
-	
+	OutlineThickness = thickness and 2 or 1
+
 	return old_thickness
 end
 
@@ -128,119 +196,109 @@ function IsDoubleThickness()
 	return OutlineThickness == 2
 end
 
+local function DrawEntList( ents )
+	local count = #ents
+	for j = 1, count do
+		local ent = ents[j]
+		if IsValid( ent ) then
+			RenderEnt = ent
+			ent:DrawModel()
+		end
+	end
+end
+
 local function Render()
 	local scene = render_GetRenderTarget()
 	render_CopyRenderTargetToTexture( StoreTexture )
-	
+
 	local w, h = ScrW(), ScrH()
-	
+	local listCount = #List
+
 	render_ClearStencil()
-	
+
 	render_SetStencilEnable( true )
 		render_SuppressEngineLighting( true )
-		
+
 		render_SetStencilWriteMask( 0xFF )
 		render_SetStencilTestMask( 0xFF )
-		
+
 		render_SetStencilCompareFunction( STENCIL_GREATER )
 		render_SetStencilFailOperation( STENCIL_KEEP )
-		
+
 		cam_Start3D()
-			render_SetBlend(1)
-			
-			for i = 1, #List do
+			render_SetBlend( 1 )
+
+			for i = 1, listCount do
 				local reference = 0xFF - ( i - 1 )
-				
+
 				local data = List[ i ]
 				local mode = data[ MODE ]
 				local ents = data[ ENTS ]
-				
+
 				render_SetStencilReferenceValue( reference )
-				
-				if ( mode == OUTLINE_MODE_BOTH || mode == OUTLINE_MODE_VISIBLE ) then
-					render_SetStencilZFailOperation( mode == OUTLINE_MODE_BOTH && STENCIL_REPLACE || STENCIL_KEEP )
+
+				if mode == OUTLINE_MODE_BOTH or mode == OUTLINE_MODE_VISIBLE then
+					render_SetStencilZFailOperation( mode == OUTLINE_MODE_BOTH and STENCIL_REPLACE or STENCIL_KEEP )
 					render_SetStencilPassOperation( STENCIL_REPLACE )
-					
-					for j = 1, #ents do
-						local ent = ents[ j ]
-						
-						if ( IsValid( ent ) ) then
-							
-							RenderEnt = ent
-							ent:DrawModel()
-						end
-					end
-				elseif ( mode == OUTLINE_MODE_NOTVISIBLE ) then
+
+					DrawEntList( ents )
+				elseif mode == OUTLINE_MODE_NOTVISIBLE then
 					render_SetStencilZFailOperation( STENCIL_REPLACE )
 					render_SetStencilPassOperation( STENCIL_KEEP )
-					
-					for j = 1, #ents do
-						local ent = ents[ j ]
-						
-						if ( IsValid( ent ) ) then
-							RenderEnt = ent
-							ent:DrawModel()
-						end
-					end
-					
+
+					DrawEntList( ents )
+
 					render_SetStencilCompareFunction( STENCIL_EQUAL )
 					render_SetStencilZFailOperation( STENCIL_KEEP )
 					render_SetStencilPassOperation( STENCIL_ZERO )
-					
-					for j = 1, #ents do
-						local ent = ents[ j ]
-						
-						if ( IsValid( ent ) ) then
-							RenderEnt = ent
-							ent:DrawModel()
-						end
-					end
-					
+
+					DrawEntList( ents )
+
 					render_SetStencilCompareFunction( STENCIL_GREATER )
 				end
 			end
-			
+
 			RenderEnt = NULL
-			
-			render_SetBlend(1)
+
+			render_SetBlend( 1 )
 		cam_End3D()
-		
+
 		render_SetStencilCompareFunction( STENCIL_EQUAL )
 		render_SetStencilZFailOperation( STENCIL_KEEP )
 		render_SetStencilPassOperation( STENCIL_KEEP )
-		
+
 		render_Clear( 0, 0, 0, 0, false, false )
-		
+
 		cam_Start2D()
-			for i = 1, #List do
+			for i = 1, listCount do
 				local reference = 0xFF - ( i - 1 )
-				
+
 				render_SetStencilReferenceValue( reference )
-				
+
 				surface_SetDrawColor( List[ i ][ COLOR ] )
 				surface_DrawRect( 0, 0, w, h )
 			end
 		cam_End2D()
-		
+
 		render_SuppressEngineLighting( false )
 	render_SetStencilEnable( false )
-	
+
 	render_CopyRenderTargetToTexture( DrawTexture )
-	
+
 	render_SetRenderTarget( scene )
 	CopyMat:SetTexture( "$basetexture", StoreTexture )
 	render_SetMaterial( CopyMat )
 	render_DrawScreenQuad()
-	
+
 	render_SetStencilEnable( true )
 		render_SetStencilReferenceValue( 0 )
-		
+
 		render_SetStencilCompareFunction( STENCIL_EQUAL )
-		
+
 		OutlineMat:SetTexture( "$basetexture", DrawTexture )
 		render_SetMaterial( OutlineMat )
-		
-		render_DrawScreenQuadEx( -OutlineThickness, -OutlineThickness, w ,h )
+
+		render_DrawScreenQuadEx( -OutlineThickness, -OutlineThickness, w, h )
 		render_DrawScreenQuadEx( -OutlineThickness, 0, w, h )
 		render_DrawScreenQuadEx( -OutlineThickness, OutlineThickness, w, h )
 		render_DrawScreenQuadEx( 0, -OutlineThickness, w, h )
@@ -249,18 +307,24 @@ local function Render()
 		render_DrawScreenQuadEx( OutlineThickness, 0, w, h )
 		render_DrawScreenQuadEx( OutlineThickness, OutlineThickness, w, h )
 	render_SetStencilEnable( false )
-	
+
 	render_ClearDepth()
+end
+
+local function ClearList()
+	for i = #List, 1, -1 do
+		List[i] = nil
+	end
 end
 
 local function RenderOutlines()
 	hook_Run( "SetupOutlines", Add )
-	
+
 	if #List == 0 then return end
-	
+
 	Render()
-	
-	List = {}
+
+	ClearList()
 end
 
 hook_Add( "PreDrawViewModels", "RenderOutlines", function()

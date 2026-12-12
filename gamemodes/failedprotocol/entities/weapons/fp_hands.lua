@@ -252,6 +252,9 @@ function SWEP:DrawHUD()
 			end
 
 			surface.SetDrawColor( color_white )
+
+			local grabbedPos = tr.Entity:GetPos():ToScreen()
+
 			surface.DrawTexturedRect( ScrW() / 2 - ScreenScale( 5 ), ScrH() / 2 - ScreenScale( 5 ), ScreenScale( 10 ), ScreenScale( 10 ) )
 		end
 	end

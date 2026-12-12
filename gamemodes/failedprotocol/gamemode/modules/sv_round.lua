@@ -364,7 +364,8 @@ function SetupPlayers( type )
 		
 
 			for _, ply in ipairs( player.GetAlive() ) do
-				net.Ping( "RoundStart", "", ply )
+				print( ply:Nick(), ply:GetFPClass() )
+				net.Ping( "RoundStart", ply:GetFPClass(), ply )
 			end
 		end )
 	end )

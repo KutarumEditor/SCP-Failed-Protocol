@@ -40,14 +40,19 @@ local sndDurTbl = {
 	["scpfp/scp/457/ignite1.wav"] = 5.5,
 	["scpfp/scp/457/ignite2.wav"] = 1.8,
 	["scpfp/scp/457/ignite3.wav"] = 2.3,
+
+	--EZ Guard Cutscene
+	["scpfp/rooms/ez_guard_announcement.wav"] = 12,
+	
 }
 
 local senderColor = {
 	pa = Color( 93, 122, 184 ),
 	gocsniper = Color( 97, 132, 149 ),
+	franklin = Color( 0, 90, 222 ),
 	gruspy = Color( 158, 145, 99 ),
-	cbgpsycho = Color( 110, 9, 9),
-	unkoper = Color( 34, 36, 197),
+	cbgpsycho = Color( 110, 9, 9 ),
+	unkoper = Color( 34, 36, 197 ),
 	SCP457 = Color( 52, 7, 7 ),
 }
 
@@ -80,8 +85,8 @@ function PHRASES.PopUp( s, t, d )
 		color = senderColor[s] or color_white,
 		text = utf8.force( LANG.Get( "PHRASES", s, t ) ),
 		curtext = "",
-		nextletter = 0,
 		duration = d + 3,
+		starttime = CurTime(),
 		endtime = CurTime() + d + 3
 	} )
 end
@@ -104,12 +109,13 @@ function DisplayPhrases()
 	for k, v in ipairs( PHRASES.CUR ) do
 		if k > 3 then continue end
 
-		local speed = ( v.duration - 3 ) / utf8.len( v.text )
+		--[[local speed = ( v.duration - 3 ) / utf8.len( v.text )
 
 		if #v.curtext != #v.text and ct >= v.nextletter then
 			v.nextletter = ct + speed
 			v.curtext = v.curtext..utf8.GetChar( v.text, utf8.len( v.curtext ) + 1 )
-		end
+		end]] -- OBSOLETE due to inaccuracy
+		v.curtext = utf8.sub( v.text, 1,  math.floor( math.min( ( ( CurTime() - v.starttime ) / ( v.endtime - v.starttime - 3 ) ), 1 ) * utf8.len( v.text ) ) )
 
 		local txt_tbl = string.Explode( "\n", v.curtext )
 

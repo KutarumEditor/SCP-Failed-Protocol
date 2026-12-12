@@ -48,7 +48,7 @@ function LANG.Get( ... )
 	local tbl = table.Pack( ... )
 
 	for i, v in ipairs( tbl ) do
-		if path[v] != nil then
+		if path != nil and path[v] != nil then
 			path = path[v]
 		end
 	end

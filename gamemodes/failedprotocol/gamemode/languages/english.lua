@@ -367,6 +367,12 @@ PHRASES.gocsniper = {
 	warning2 = "Stay back, this is your last chance.",
 }
 
+PHRASES.franklin_name = "Chief Franklin"
+PHRASES.franklin = {
+	intro1 = "This is Security chief Franklin, do you copy?.",
+	intro2 = "I understand it's against security protocol... \nbut considering the circumstances, I don't think the situation could become any worse, \nno matter who's listening to us right no-",
+}
+
 PHRASES.gruspy_name = "You"
 PHRASES.gruspy = {
 	found1 = "Copy. Target found, escorting...",
@@ -389,6 +395,7 @@ PHRASES.pa = {
 	scp1 = "Awaiting recontainment of 1 SCP subject.",
 	scp2 = "Awaiting recontainment of 2 SCP subjects.",
 	scp3 = "Awaiting recontainment of 3 SCP subjects.",
+	ezguard = "Security team 11-B, report to Light Containment checkpoint KILO-B for immediate service.",
 }
 
 PHRASES.SCP457_name = "SCP-457"

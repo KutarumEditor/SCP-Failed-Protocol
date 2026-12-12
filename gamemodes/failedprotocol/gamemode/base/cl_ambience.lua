@@ -53,6 +53,46 @@ function AMBIENT.SetVolume( volume )
 	AMBIENT.VOLUME = volume
 end
 
+CUR_MENU_TRACK = 0
+MENU_TRACKS = {
+	{
+		path = "sound/scpfp/ambience/menu_music/melancholy_extended.mp3",
+		name = "Jacek 'Fragik' Rogal - Melancholy (Extended version)"
+	},
+	{
+		path = "sound/scpfp/ambience/menu_music/chaos_main_menu_mashup.mp3",
+		name = "8Bit Productions - Chaos Insurgency Spawn + Main Menu (Mashup)"
+	},
+	{
+		path = "sound/scpfp/ambience/menu_music/scp_foundation_main_theme.mp3",
+		name = "Ajoura - SCP Foundation Main Theme"
+	},
+}
+
+function AMBIENT.GetMenuTracks()
+	return MENU_TRACKS
+end
+
+function AMBIENT.GetCurrentTrackName()
+	if CUR_MENU_TRACK and MENU_TRACKS[CUR_MENU_TRACK] and MENU_TRACKS[CUR_MENU_TRACK].name then
+		return MENU_TRACKS[CUR_MENU_TRACK].name
+	end
+	
+	if AMBIENT.SOUND then
+		for _, track in ipairs(MENU_TRACKS) do
+			if track.path == AMBIENT.SOUND then
+				return track.name
+			end
+		end
+		if AMBIENT.SOUND == "sound/scpfp/ambience/spectator_theme.mp3" then
+			return "Spectator Theme"
+		end
+		return string.StripExtension(string.GetFileFromFilename(AMBIENT.SOUND))
+	end
+
+	return "No active track"
+end
+
 local checkTime = 0
 local ambThinkDelay = 3
 hook.Add( "Think", "FPAmbience", function()
@@ -64,7 +104,21 @@ hook.Add( "Think", "FPAmbience", function()
 			end
 
 			if ct > AMBIENT.BAN then
-				AMBIENT.Restart()
+				
+				if LocalPlayer():FPTeam() == TEAM_SPEC then
+					if !MENU_CLOSED or EscMenuOpen then
+						local num = CUR_MENU_TRACK
+						repeat
+							num = FPRandom(#MENU_TRACKS)
+						until CUR_MENU_TRACK != num
+						CUR_MENU_TRACK = num
+						AMBIENT.Restart( MENU_TRACKS[num].path )
+					else
+						AMBIENT.Restart( "sound/scpfp/ambience/spectator_theme.mp3" )
+					end
+				else
+					AMBIENT.Restart()
+				end
 			end
 
 			checkTime = ct + ambThinkDelay

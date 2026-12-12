@@ -17,7 +17,6 @@ else
 
 UncheckedD = UncheckedD or {}
 
-
 local RussianAntiAmnestic = 0
 
 function CalcRussianScreenEffects( br, col )

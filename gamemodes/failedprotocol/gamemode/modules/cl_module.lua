@@ -500,6 +500,24 @@ hook.Add( "PostPlayerDraw", "PlayerSpecInfo", function( ply )
 	pos = pos - Vector( 0, 0, 3 )
 end )
 
+function DrawGroundSWEPInfo()
+	lply = lply or LocalPlayer()
+
+	for i, ent in ents.Iterator() do
+		local pos = ent:GetPos()
+		if pos:Distance( lply:EyePos() ) > 128 or not ent:IsWeapon() or IsValid(ent:GetOwner()) then continue end
+
+		local sPos = pos:ToScreen()
+
+		surface.SetDrawColor( color_white )
+		surface.DrawRect( sPos.x, sPos.y, 4, 4 )
+	end
+end
+
+hook.Add( "PreFPHUD", "DrawGroundSWEPInfo", function()
+	DrawGroundSWEPInfo()
+end )
+
 local function fullRagdollCheck( ply )
 	return IsValid( lrag ) and istable( lrag:GetAttachment( lrag:LookupAttachment( "eyes" ) ) )
 end
@@ -833,8 +851,10 @@ net.ReceivePing( "OnSpawnCS", function()
     hook.Run( "OnSpawn" )
 end )
 
-net.ReceivePing( "RoundStart", function()
-	RoundStartCutscene()
+net.ReceivePing( "RoundStart", function( data )
+	local ply = LocalPlayer()
+	print( ply:Nick(), ply:GetFPClass(), data )
+	RoundStartCutscene( data )
 end )
 
 hook.Add( "OnSpawn", "FPFlashWindow", function()

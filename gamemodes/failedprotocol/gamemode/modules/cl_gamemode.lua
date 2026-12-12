@@ -1,3 +1,5 @@
+CUTSCENE_CLASS = CUTSCENE_CLASS or "classd"
+
 local vignette_mat = Material( "vignette/vignette.png" )
 function BreachAction()
 	local ply = LocalPlayer()
@@ -42,30 +44,26 @@ function BreachAction()
 	end )
 end
 
-function RoundStartCutscene()
+function RoundStartCutscene( cur )
 	AMBIENT.Remove()
 	
 	local ply = LocalPlayer()
 
-	local func = hook.Run( "RoundStartCutsceneOverride" )
+	RunConsoleCommand( "stopsound" )
+	AMBIENT.Ban( 1 )
 
-	if func != true then
-		HideHUD( true, true )
+	if hook.Run( "RoundStartCutsceneOverride", cur ) == true then return end
 
-		ply:ScreenFade( SCREENFADE.IN, color_black, 5, 3 )
-		AMBIENT.Ban( 189 )
+	HideHUD( true, true )
 
-		local track =  ply:GetFPClass() == "SCP035" and "sound/scpfp/ambience/035_cutscene.wav"
-			or ply:FPTeam() == TEAM_SCP and "sound/scpfp/ambience/scp_spawn.mp3"
-			or ply:FPTeam() == TEAM_CLASSD and "sound/scpfp/ambience/blue_feather.mp3"
-			or "sound/scpfp/ambience/personnel_spawn.mp3"
+	ply:ScreenFade( SCREENFADE.IN, color_black, 5, 3 )
+	AMBIENT.Ban( 189 )
 
-		AMBIENT.Restart( track )
+	AMBIENT.Restart( "sound/scpfp/ambience/personnel_spawn.mp3" )
 
-		timer.Simple( 3, function()
-			HideHUD( false )
-		end )
-	end
+	timer.Simple( 3, function()
+		HideHUD( false )
+	end )
 
 	TIMERS.Create( "ClientBreachStart", 46, function()
 		BreachAction()
@@ -252,4 +250,149 @@ hook.Add( "PlayerButtonDown", "FPThrowWeapon", function( ply, button )
         	net.WriteEntity( ply:GetActiveWeapon() )
        	net.SendToServer()
     end
+end )
+
+local sd_mat = Material( "failedprotocol/emblems/sd.png" )
+function EZGuardCutscene( cur )
+	local ply = LocalPlayer()
+
+	HideHUD( true, true )
+
+	RunConsoleCommand( "stopsound" )
+	AMBIENT.Ban( 1 )
+
+	timer.Simple( .01, function()
+		AMBIENT.Restart( "sound/scpfp/ambience/ez_guard_spawn.mp3" )
+		surface.PlaySound( "scpfp/breach_action_muffled.wav" )
+		ClearInfoPopup()
+	end )
+
+	ply:ScreenFade( SCREENFADE.IN, color_black, 7, 33 )
+
+	TIMERS.Create( "EZGuardAnnouncement", 2.07, function()
+		PA.Play( "scpfp/rooms/ez_guard_announcement.wav", "ezguard" )
+	end )
+
+	TIMERS.Create( "FranklinReport", 15, function()
+		surface.PlaySound( "scpfp/franklin.wav" )
+		TIMERS.Create( "Franklin1", .57, function()
+			PHRASES.PopUp( "franklin", "intro1", 2.85 )
+		end )
+		TIMERS.Create( "Franklin2", 5.9, function()
+			PHRASES.PopUp( "franklin", "intro2", 8.8 )
+		end )
+	end )
+
+	TIMERS.Create( "GuardLogo", 29.93, function()
+		DrawSprite( {
+            mat = sd_mat,
+            clr = color_white,
+            time = 4,
+            fade = 3,
+            x = ( ScrW() - logo_scale ) / 2,
+            y = ( ScrH() - logo_scale ) / 2,
+            w = logo_scale,
+            h = logo_scale
+        } )
+
+		TIMERS.Create( "GuardInfo", 4, function()
+			PopupInfo( 15, {
+				{
+					text = { LANG.Get( "CLASSES", ply:GetFPClass() ) },
+					font = "RoundStartInfoBig",
+					color = FPTeams.GetColor( ply:FPTeam() ),
+					ugap = -8,
+					lgap = 4
+				},
+				{
+					text = { LANG.Get( "DESC", ply:GetFPClass() ) },
+					font = "RoundStartInfoExtraSmall",
+					color = color_white,
+					ugap = -8,
+					lgap = 4
+				},
+			} )
+
+			HideHUD( false )
+		end )
+	end )
+end
+
+concommand.Add( "ez_guard_test", EZGuardCutscene )
+
+local ez_guards = {
+	["guard"] = true,
+	["guard_storm"] = true,
+}
+hook.Add( "RoundStartCutsceneOverride", "EZGuardIntro", function( cur )
+	local ply = LocalPlayer()
+
+	print("is EZ Guard cutscene?")
+	if ez_guards[cur] != true then return end
+	print("Yep")
+
+	EZGuardCutscene( cur )
+
+	return true
+end )
+
+hook.Add( "RoundStartCutsceneOverride", "GenericSCPCutscene", function( cur )
+	local ply = LocalPlayer()
+
+	print("is SCP cutscene?")
+	if !istable( SCPS[cur] ) then return end
+	print("Yep")
+
+	if func != true then
+		HideHUD( true, true )
+
+		ply:ScreenFade( SCREENFADE.IN, color_black, 5, 3 )
+		AMBIENT.Ban( 189 )
+
+		local track = cur == "SCP035" and "sound/scpfp/ambience/035_cutscene.wav"
+			or "sound/scpfp/ambience/scp_spawn.mp3"
+
+		timer.Simple( .1, function()
+			AMBIENT.Restart( track )
+		end )
+
+		timer.Simple( 3, function()
+			HideHUD( false )
+		end )
+	end
+
+	TIMERS.Create( "ClientBreachStart", 46, function()
+		BreachAction()
+	end )
+
+	return true
+end )
+
+hook.Add( "RoundStartCutsceneOverride", "ClassDCutscene", function( cur )
+	local ply = LocalPlayer()
+
+	print("is Class-D cutscene?")
+	if CLASSES[cur].spawngroup != "classd" then return end
+	print("Yep")
+
+	if func != true then
+		HideHUD( true, true )
+
+		ply:ScreenFade( SCREENFADE.IN, color_black, 5, 3 )
+		AMBIENT.Ban( 189 )
+
+		timer.Simple( .1, function()
+			AMBIENT.Restart( "sound/scpfp/ambience/blue_feather.mp3" )
+		end )
+
+		timer.Simple( 3, function()
+			HideHUD( false )
+		end )
+	end
+
+	TIMERS.Create( "ClientBreachStart", 46, function()
+		BreachAction()
+	end )
+
+	return true
 end )

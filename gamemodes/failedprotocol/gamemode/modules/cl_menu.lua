@@ -159,6 +159,10 @@ local function _openMainMenu()
 
 		net.Ping( "FPPassedMenu" )
 
+		timer.Simple( 0, function()
+			AMBIENT.Remove()
+		end )
+
 		MENU_CLOSED = true
 
 		show_menu = false

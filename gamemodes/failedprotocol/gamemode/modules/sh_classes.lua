@@ -263,6 +263,10 @@ CLASSES = {
 		callback = function( ply )
 			ply:GeneratePersona( "classd" )
 		end,
+		tasks = {
+			"try_to_unite",
+			"escape",
+		},
 	},
 	["guard_pacificator"] = {
 		spawngroup = "security",
@@ -282,6 +286,11 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"guarantee_personnel_safety",
+			"escort_personnel",
+			"listen_to_supervisor",
+		},
 	},
 	["cispy"] = {
 		spawngroup = "security",
@@ -302,6 +311,11 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"sabotage",
+			"collect_scps",
+			"unite_with_the_main_group",
+		},
 	},
 	["guard"] = {
 		spawngroup = "security",
@@ -319,9 +333,15 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"secure_lcz",
+			"escort_personnel",
+			"listen_to_supervisor",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "sec" )
 		end,
+		
 	},
 	["guard_storm"] = {
 		spawngroup = "security",
@@ -340,6 +360,11 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"secure_lcz",
+			"escort_personnel",
+			"listen_to_supervisor",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "sec" )
 		end,
@@ -360,6 +385,10 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"unite_with_security",
+			"escape",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "res" )
 		end,
@@ -382,6 +411,9 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 235,
 		jumppower = 175,
+		tasks = {
+			"find_amnesiac",
+		},
 		callback = function( ply )
 			ABILITIES.Setup( ply, "gruspycheck" )
 			ABILITIES.Setup( ply, "gruspylocate" )
@@ -416,6 +448,11 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 240,
 		jumppower = 175,
+		tasks = {
+			"tend_personnel",
+			"unite_with_security",
+			"escape",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "medic" )
 		end,
@@ -436,6 +473,11 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 225,
 		jumppower = 175,
+		tasks = {
+			"organize_sci_evacuation",
+			"unite_with_security",
+			"escape",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "res" )
 		end,
@@ -467,6 +509,11 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 235,
 		jumppower = 175,
+		tasks = {
+			"clear_facility",
+			"eliminate_scps",
+			"escort_personnel",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "mtf" )
 		end,
@@ -493,6 +540,11 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"assist_foundation",
+			"eliminate_scps",
+			"escort_personnel",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "goc" )
 		end,
@@ -518,6 +570,9 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"escort_gru_agent",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "mtf" )
 		end,
@@ -542,6 +597,10 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"eliminate_gru",
+			"disrupt_gru_agent_evac",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "mtf" )
 		end,
@@ -568,6 +627,11 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"eliminate_personnel",
+			"collect_scps",
+			"capture_d",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "mtf" )
 		end,
@@ -596,6 +660,12 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 240,
 		jumppower = 175,
+		tasks = {
+			"eliminate_personnel",
+			"collect_scps",
+			"capture_d",
+			"rule_squad",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "mtf" )
 		end,
@@ -621,6 +691,13 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"team_up_with_sentient_scps",
+			"collect_scps",
+		},
+		callback = function( ply )
+			ply:GiveKeycard( "mtf" )
+		end,
 	},
 	["shcom"] = {
 		spawngroup = "sh",
@@ -644,6 +721,11 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"team_up_with_sentient_scps",
+			"collect_scps",
+			"rule_squad",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "mtf" )
 
@@ -668,6 +750,10 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"kill_everyone",
+			"hack_servers",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "mtf" )
 		end,
@@ -692,6 +778,11 @@ CLASSES = {
 		slowwalkspeed = 85,
 		runspeed = 230,
 		jumppower = 175,
+		tasks = {
+			"kill_everyone",
+			"consume_pills",
+			"hack_servers",
+		},
 		callback = function( ply )
 			ply:GiveKeycard( "mtf" )
 			ply:ApplyEffect( "calm", 150 )

@@ -660,6 +660,11 @@ function PLAYER:Setup( class, spawn_override, instant )
 
 	net.Ping( "OnSpawnCS", "", self )
 
+	self.ClassTasks = class_tab.tasks
+	net.Start( "FPSyncClassTasks" )
+		net.WriteTable( self.ClassTasks )
+	net.Send( self )
+
 	print( "Assigned "..self:Nick().." ("..n.." "..sn..") to '"..class.."' class" )
 end
 
@@ -722,6 +727,11 @@ function PLAYER:SetupSCP( class, instant )
 	end
 
 	net.Ping( "OnSpawnCS", "", self )
+
+	self.ClassTasks = class_tab.tasks or {}
+	net.Start( "FPSyncClassTasks" )
+		net.WriteTable( self.ClassTasks )
+	net.Send( self )
 
 	print( "Assigned "..self:Nick().." to '"..class.."' class" )
 end

@@ -5,7 +5,12 @@ ENT.Data = {
     --     title = "Test message",
     --     sender = "Sender",
     --     text = [[Test text.Test text.Test text.Test text.]],
-    -- }
+    -- },
+    {
+        title = "Test message",
+        sender = "Sender",
+        text = [[Test text.Test text.Test text.Test text.]],
+    },
 }
 
 local TEX_WIDTH, TEX_HEIGHT = 1140, 640
